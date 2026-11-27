@@ -41,6 +41,9 @@ CLEAN_NOMINAL = {"referral_source": ["other", "SVI", "SVHC", "STMW", "SVHD"]}
 # TBG está vacía (100 %) y TBG_measured es siempre 'f'; hypopituitary tiene un único 't' en 3772 filas.
 DROP_COLUMNS = ["TBG", "TBG_measured", "hypopituitary"]
 MAX_VALID_AGE = 120
+# Eliminamos los 61 duplicados exactos (atributos + objetivo, sin el id de UCI), como la memoria de referencia;
+# pueden ser pacientes distintos con registros casi vacíos, y quitarlos sube la tasa de sick. Con False quedan las 3772.
+DROP_EXACT_DUPLICATES = True
 # Aplicamos log natural solo a TSH, cuya asimetría extrema (13.9) baja a -0.5; en T3, TT4 y FTI el log la empeora.
 # El log también simetriza T4U (1.23 a -0.02) y log1p mejora T3 (1.73 a -0.29), pero sus colas son moderadas.
 # La lista se eligió en el EDA sobre las 3772 filas y queda fija (no se reajusta por partición); admite añadir T3 y T4U.
@@ -63,8 +66,8 @@ def load_raw(paths):
     return raw.mask(raw == "?")
 
 
-def clean_deterministic(raw):
-    """Limpiamos sin estadísticos aprendidos: tipos, inválidos a NaN, reglas fijas y codificación 0/1."""
+def clean_deterministic(raw, drop_exact_duplicates=DROP_EXACT_DUPLICATES):
+    """Limpiamos sin estadísticos aprendidos: tipos, inválidos a NaN, reglas fijas, codificación 0/1 y deduplicación."""
     df = raw.copy()
     # Quitamos espacios por si una copia futura de los ficheros los trae; hoy no hay ninguno.
     for col in df.columns:
@@ -103,6 +106,11 @@ def clean_deterministic(raw):
     for col, mapping in CLEAN_BINARY_MAPS.items():
         df[col] = df[col].map(mapping).astype("Int64")
     df["age"] = df["age"].round().astype("Int64")
+    if drop_exact_duplicates:
+        # Comparamos tras las correcciones y antes de cualquier partición, para que ninguna copia caiga en TRAIN y TEST.
+        before = len(df)
+        df = df.drop_duplicates().reset_index(drop=True)
+        print(f"  duplicados exactos eliminados: {before - len(df)} ({before} -> {len(df)} filas)")
     return df
 
 
@@ -184,11 +192,14 @@ def run_cleanup():
     raw = load_raw(RAW_PATHS)
     print(f"Crudo (sick.data + sick.test sin sufijo): {raw.shape}, ausentes totales: {int(raw.isna().sum().sum())}")
     cleaned = clean_deterministic(raw)
-    print(f"Limpio: {cleaned.shape}; columnas: {list(cleaned.columns)}")
+    print(f"Limpio: {cleaned.shape}; DROP_EXACT_DUPLICATES={DROP_EXACT_DUPLICATES}")
+    print(f"Columnas: {list(cleaned.columns)}")
     print("Cambios: sufijo .|id quitado; '?' -> NaN; age entera y > 120 -> NaN; analíticas float; "
           "binarias, sex y objetivo -> 0/1; TBG, TBG_measured e hypopituitary eliminadas; referral_source como texto")
     print(f"Ausentes que quedan por columna: {cleaned.isna().sum()[cleaned.isna().sum() > 0].to_dict()}")
-    print(f"Objetivo (1 = sick): { {int(k): int(v) for k, v in cleaned[CLEAN_TARGET].value_counts().sort_index().items()} }")
+    counts = cleaned[CLEAN_TARGET].value_counts().sort_index()
+    print(f"Objetivo (1 = sick): { {int(k): int(v) for k, v in counts.items()} }; "
+          f"sick = {100 * counts[1] / len(cleaned):.2f} %, ratio {counts[0] / counts[1]:.2f} : 1")
     cleaned.to_csv(CLEANED_PATH, index=False)
     print(f"Guardado {CLEANED_PATH.name} ({len(cleaned)} filas x {cleaned.shape[1]} columnas)")
 
@@ -212,7 +223,8 @@ def run_cleanup():
           f"test={int(test[CLEAN_TARGET].sum())} ({100 * test[CLEAN_TARGET].mean():.2f} %)")
     constant_train = [c for c in train_ready.columns if train_ready[c].nunique() <= 1]
     print(f"Columnas constantes en TRAIN tras transformar: {constant_train or 'ninguna'}")
-    # Contamos vectores de atributos repetidos entre particiones: tienen ids distintos y los tratamos como pacientes distintos.
+    # Contamos vectores de atributos repetidos entre particiones: con DROP_EXACT_DUPLICATES = True sale 0,
+    # porque no hay etiquetas contradictorias.
     features = [c for c in data.columns if c != CLEAN_TARGET]
     shared = pd.merge(train[features].drop_duplicates(), test[features].drop_duplicates(), how="inner")
     print(f"Vectores de atributos presentes en train y test a la vez: {len(shared)}")

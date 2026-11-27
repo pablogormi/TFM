@@ -1,6 +1,6 @@
 """Análisis exploratorio del dataset Sick (Thyroid Disease, UCI) seguido de su limpieza.
 
-Ejecución: python sick_analysis.py; une sick.data y sick.test (3772 filas), genera img/ y escribe sick_cleaned.csv.
+Ejecución: python sick_analysis.py; une sick.data y sick.test (3772 filas), genera img/ y escribe sick_cleaned.csv (3711 filas).
 """
 
 # === 0. Configuración ===
