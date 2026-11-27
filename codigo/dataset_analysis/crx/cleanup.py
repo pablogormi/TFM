@@ -24,6 +24,9 @@ def section(title):
 # Mantenemos las filas con ausentes por prudencia: hay cierta evidencia contra MCAR (A11), no concluyente,
 # y eliminarlas podría sesgar la muestra; True las elimina.
 DROP_MISSING_ROWS = False
+# Eliminamos los duplicados exactos, como el protocolo de la memoria de referencia, tras normalizar
+# (espacios, `?` y tipos) y antes de partir; en crx no hay ninguno. Con False no quitamos duplicados.
+DROP_EXACT_DUPLICATES = True
 CLEAN_BINARY_MAPS = {
     "A1": {"a": 0, "b": 1},
     "A9": {"f": 0, "t": 1},
@@ -53,8 +56,8 @@ def load_raw(path):
     return pd.read_csv(path, header=None, names=columns, dtype=str, na_values=["?"], keep_default_na=False)
 
 
-def clean_deterministic(raw, drop_missing_rows=DROP_MISSING_ROWS):
-    """Limpiamos sin estadísticos aprendidos: tipos, niveles, codificación binaria y A5 redundante."""
+def clean_deterministic(raw, drop_missing_rows=DROP_MISSING_ROWS, drop_exact_duplicates=DROP_EXACT_DUPLICATES):
+    """Limpiamos sin estadísticos aprendidos: tipos, niveles, binarias 0/1, A5 redundante y duplicados exactos."""
     df = raw.copy()
     # Quitamos espacios por si una copia futura del CSV los trae; hoy no hay ninguno.
     for col in df.columns:
@@ -80,6 +83,12 @@ def clean_deterministic(raw, drop_missing_rows=DROP_MISSING_ROWS):
     # Codificamos binarias y objetivo como 0/1 con un mapa fijo, sin depender de la frecuencia de los datos.
     for col, mapping_dict in CLEAN_BINARY_MAPS.items():
         df[col] = df[col].map(mapping_dict).astype("Int64")
+    if drop_exact_duplicates:
+        # Comparamos todas las columnas ya normalizadas, así caen también las copias que solo difieren en espacios
+        # o en la escritura de los números; los NaN cuentan como iguales.
+        before = len(df)
+        df = df.drop_duplicates().reset_index(drop=True)
+        print(f"  Duplicados exactos eliminados: {before - len(df)}")
     if drop_missing_rows:
         before = len(df)
         df = df.dropna().reset_index(drop=True)
@@ -178,8 +187,11 @@ def run_cleanup():
     print(f"Crudo: {raw.shape}, ausentes totales: {int(raw.isna().sum().sum())}")
     cleaned = clean_deterministic(raw)
     print(f"Limpio: {cleaned.shape}; columnas: {list(cleaned.columns)}")
+    print(f"DROP_EXACT_DUPLICATES={DROP_EXACT_DUPLICATES}; DROP_MISSING_ROWS={DROP_MISSING_ROWS}; "
+          f"filas eliminadas en total: {len(raw) - len(cleaned)}")
     print("Cambios: '?' -> NaN; A2, A3, A8 float; A11, A14, A15 enteros; A1/A9/A10/A12/A16 -> 0/1; "
-          "A5 eliminada (biyectiva con A4); nominales A4, A6, A7, A13 se mantienen como texto")
+          f"A5 eliminada (biyectiva con A4); duplicados exactos {'fuera' if DROP_EXACT_DUPLICATES else 'conservados'}; "
+          "nominales A4, A6, A7, A13 se mantienen como texto")
     print(f"Ausentes que quedan por columna: {cleaned.isna().sum()[cleaned.isna().sum() > 0].to_dict()}")
     print(f"Objetivo (1 = aprobada): { {int(k): int(v) for k, v in cleaned[TARGET].value_counts().items()} }")
     cleaned.to_csv(CLEANED_PATH, index=False)
