@@ -313,6 +313,7 @@ def analyse_duplicates_cardinality(df):
     # === 5. Duplicados, columnas casi constantes y cardinalidad ===
     section("5. Duplicados, columnas casi constantes y cardinalidad")
     # Buscamos duplicados con y sin el objetivo porque los segundos revelarían etiquetas contradictorias.
+    # cleanup.py elimina los exactos, como el protocolo de la memoria de referencia; aquí contamos cuántos hay.
     features = [c for c in COLUMNS if c != TARGET]
     print(f"Filas duplicadas exactas: {int(df.duplicated().sum())}")
     print(f"Filas duplicadas en atributos (ignorando A16): {int(df.duplicated(subset=features).sum())}")
