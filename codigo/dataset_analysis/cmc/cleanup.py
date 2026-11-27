@@ -23,9 +23,9 @@ def section(title):
 CLEAN_COLUMNS = ["wife_age", "wife_edu", "husband_edu", "num_children", "wife_religion", "wife_working",
                  "husband_occupation", "standard_of_living_index", "media_exposure", "contraceptive_method"]
 CLEAN_TARGET = "contraceptive_method"
-# Mantenemos los duplicados exactos porque se comportan como mujeres distintas con el mismo perfil.
-# Si ponemos True los eliminamos sin estadísticos aprendidos; por defecto conservamos las 1473 filas.
-DROP_EXACT_DUPLICATES = False
+# Eliminamos los 48 duplicados exactos (1425 filas), como hace la memoria de referencia, y evitamos copias train/test;
+# aunque parecen mujeres distintas (sección 5), perdemos comparabilidad con los resultados UCI sobre 1473 filas.
+DROP_EXACT_DUPLICATES = True
 CLEAN_CODES = {
     "wife_edu": [1, 2, 3, 4],
     "husband_edu": [1, 2, 3, 4],
@@ -179,8 +179,8 @@ def run_cleanup():
     print(f"Limpio: {cleaned.shape}; columnas: {list(cleaned.columns)}")
     print("Cambios: tipos enteros; códigos fuera de cmc.names -> NaN (0 casos); objetivo 1/2/3 -> 0/1/2 "
           f"{CLEAN_TARGET_NAMES}; ordinales y binarias con sus códigos; husband_occupation como código")
-    print(f"Ausentes que quedan: {int(cleaned.isna().sum().sum())}; duplicados exactos que se conservan: "
-          f"{int(cleaned.duplicated().sum())}")
+    print(f"Ausentes que quedan: {int(cleaned.isna().sum().sum())}; DROP_EXACT_DUPLICATES={DROP_EXACT_DUPLICATES}; "
+          f"duplicados exactos que quedan: {int(cleaned.duplicated().sum())}")
     print(f"Objetivo: { {int(k): int(v) for k, v in cleaned[CLEAN_TARGET].value_counts().sort_index().items()} }")
     cleaned.to_csv(CLEANED_PATH, index=False)
     print(f"Guardado {CLEANED_PATH.name} ({len(cleaned)} filas x {cleaned.shape[1]} columnas)")
@@ -188,7 +188,7 @@ def run_cleanup():
     section("16. Demostración del preprocesado ajustado en TRAIN")
     # Releemos el CSV limpio para demostrar que el preprocesado funciona desde el fichero entregado.
     data = pd.read_csv(CLEANED_PATH)
-    # Estratificamos por el objetivo para conservar 42.7/22.6/34.7; el 80/20 es solo para la demostración.
+    # Estratificamos por el objetivo para conservar 43.1/22.2/34.7 (sin duplicados); el 80/20 es solo de demostración.
     train, test = train_test_split(data, test_size=0.2, stratify=data[CLEAN_TARGET], random_state=SEED)
     preprocessor = CmcPreprocessor().fit(train)
     train_ready = preprocessor.transform(train)
@@ -202,7 +202,8 @@ def run_cleanup():
     for name, part in [("train", train), ("test", test)]:
         shares = part[CLEAN_TARGET].value_counts(normalize=True).sort_index().round(3).to_dict()
         print(f"Proporción de clases en {name}: {shares}")
-    # Medimos cuántas filas de test tienen una copia exacta en train: es el sesgo optimista de conservarlas.
+    # Comprobamos que ninguna fila de test tiene copia exacta en train (con los duplicados eran 16, un 5.4 %);
+    # los perfiles de atributos repetidos con otra etiqueta sí pueden caer a ambos lados.
     train_rows = set(map(tuple, train.values))
     test_in_train = sum(tuple(r) in train_rows for r in test.values)
     features = [c for c in data.columns if c != CLEAN_TARGET]
