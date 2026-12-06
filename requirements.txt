@@ -1,0 +1,31 @@
+# Dependencias directas de terceros del código en codigo/ (scripts y notebooks),
+# fijadas a las versiones del entorno de desarrollo (Python 3.12.11). Las
+# dependencias transitivas no se fijan.
+#
+# Instalación (en un entorno virtual con Python 3.12):
+#   python3.12 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt     (Windows: .venv\Scripts\pip)
+#
+# `cleanup` y `xai` NO son paquetes de pip: son módulos del propio proyecto
+# (codigo/dataset_analysis/<dataset>/cleanup.py y codigo/xai/) que el código
+# carga desde su ruta (sys.path o importlib); no se instalan con este fichero.
+#
+# Para ejecutar los notebooks hace falta además un kernel de Jupyter (ipykernel)
+# en este mismo entorno; no se incluye aquí.
+#
+# torch: en Linux la rueda por defecto de PyPI trae CUDA; para solo CPU, o CUDA en
+# Windows, ver el índice adecuado en https://pytorch.org/get-started/locally/
+# (no hay ruedas de torch 2.15 para Mac Intel, solo Apple Silicon).
+
+numpy==2.5.5
+pandas==2.3.3
+scipy==1.18.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+matplotlib==3.11.2
+statsmodels==0.15.0
+pillow==12.3.0
+torch==2.15.0
+captum==0.9.0
+TINTOlib==1.4.0
+ucimlrepo==0.0.7
