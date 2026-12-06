@@ -16,6 +16,12 @@
 # torch: en Linux la rueda por defecto de PyPI trae CUDA; para solo CPU, o CUDA en
 # Windows, ver el índice adecuado en https://pytorch.org/get-started/locally/
 # (no hay ruedas de torch 2.15 para Mac Intel, solo Apple Silicon).
+#
+# mpi4py: REFINED de TINTOlib ejecuta su hill climbing con `mpirun` y mpi4py, así que
+# hace falta antes una instalación de MPI en el sistema (macOS: `brew install open-mpi`;
+# Debian/Ubuntu: `apt install libopenmpi-dev openmpi-bin`; Windows: Microsoft MPI).
+# El extra `TINTOlib[refined]` pide numpy<2.4 en Python < 3.14; no lo usamos: REFINED
+# funciona con numpy 2.5.5 y mpi4py 4.1.2 (comprobado con el hill climbing completo).
 
 numpy==2.5.5
 pandas==2.3.3
@@ -28,4 +34,5 @@ pillow==12.3.0
 torch==2.15.0
 captum==0.9.0
 TINTOlib==1.4.0
+mpi4py==4.1.2
 ucimlrepo==0.0.7
