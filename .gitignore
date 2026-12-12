@@ -333,3 +333,5 @@ TSWLatexianTemp*
 .venv/
 
 codigo/.venv/
+
+*/__pycache__/
