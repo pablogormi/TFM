@@ -19,7 +19,7 @@ c.info(f"CMC TRAIN: {data.shape[0]} filas, {len(features)} columnas tras one-hot
 rows = data.iloc[:40]
 
 for fmt in ("npy", "png"):
-    models = fit_tintolib_models(data, fmt=fmt)
+    models = fit_tintolib_models(data, fmt=fmt, native=True)  # incluye zoom=1, como en los notebooks
     for name, model in models.items():
         mapping = FeatureMapping.from_tintolib(model)
         tag = f"{name}/{fmt}"

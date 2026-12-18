@@ -86,7 +86,7 @@ da las AUC medias, la ganancia frente al orden aleatorio en borrado y en inserci
 (no está en el repo):
 `~/.local/state/agentspaces/loops/cf487162-4815-403b-91c9-d5e0db0e2f60/evidence/tinto-blur-responsibility-comparison/FINDINGS.md`
 (logs `run-crx-full.log` y `run-sick-full.log` en la misma carpeta). Condiciones: crx y Sick, partición 80/10/10
-estratificada, `SEED = 64`, TINTO `pixels=8, blur=True, option='maximum', zoom=4`, `AvgPool2d(4)` + `TabCNNC`,
+estratificada, `SEED = 64`, TINTO `pixels=8, blur=True, option='maximum', zoom=4`, `AvgPool2d(4)` + `TabCNNC` (la configuración de entonces; hoy `zoom=1` sin `AvgPool2d`),
 entrenamiento completo, `k = 1..10`, crx 69/69 filas de validación y Sick 200/371, **Mac, indicativo,
 confianza media**.
 
@@ -153,10 +153,11 @@ efecto de la columna.
 - **XAI sobre validación y no sobre TEST.** Nosotros: sección 8 de todos los notebooks; TEST solo en la sección
   7, una vez. Joel explica y mide la fidelidad sobre TEST (las 50 primeras filas de `X_test`,
   `ViT_credit_TINTO.ipynb` celdas 189 y 202). Argumento: no se elige nada mirando TEST.
-- **La misma CNN para los tres métodos.** `TabCNNC` (de IGTD) precedida de un `nn.AvgPool2d(zoom)` sin
-  parámetros: `AvgPool2d(4)` en TINTO (32 → 8 px) y `AvgPool2d(16)` en REFINED (crx 112 → 7 px, Sick 96 → 6 px), sección 5 de
-  `CNN_TINTO.ipynb` y `CNN_REFINED.ipynb`. No pierde información: el `zoom` de TINTOlib solo repite cada celda
-  (`TINTOlib/mappingMethod.py:95`), y el notebook comprueba que cada bloque es constante. En TINTO solo cambia la
+- **La misma CNN para los tres métodos.** `TabCNNC` (de IGTD) sobre la rejilla nativa de cada método: TINTO y
+  REFINED se generan con `zoom=1` (TINTO 8x8; REFINED crx 7x7, Sick 6x6), secciones 3 y 5 de `CNN_TINTO.ipynb` y
+  `CNN_REFINED.ipynb`, igual que IGTD. Joel amplía con `zoom=16` en REFINED (una celda por parche de 16 px de su
+  ViT) y con `zoom=4` en TINTO (ver (b) arriba); nuestra CNN no trabaja con parches, y el `zoom` de TINTOlib solo repite cada celda (`TINTOlib/mappingMethod.py:95`; el
+  *blur* de TINTO se calcula antes, sobre la rejilla base, `tinto.py:349-357`). En TINTO solo cambia la
   primera capa densa: 208,353 parámetros en los dos datasets (rejilla 8x8), frente a 177,633 de IGTD en crx (7x7)
   y 151,009 en Sick (6x6). Equivale a que Joel use un único ViT.
 - **Convención de TINTO como Joel.** Cada columna toma el valor de su celda, el *blur* se ignora y las columnas
