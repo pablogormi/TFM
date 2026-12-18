@@ -118,11 +118,12 @@ def fit_refined_without_mpi(model, data: pd.DataFrame):
     return model
 
 
-def fit_tintolib_models(data: pd.DataFrame, fmt: str = "png"):
+def fit_tintolib_models(data: pd.DataFrame, fmt: str = "png", native: bool = False):
     """Ajustamos las configuraciones que probamos, todas sobre TRAIN.
 
     `tinto_joel` replica la de Joel (pixels=8, zoom=4, blur maximum); las demás cubren blur mean,
-    sin blur, IGTD con celdas vacías y REFINED.
+    sin blur, IGTD con celdas vacías y REFINED. Con `native=True` añadimos TINTO de Joel y REFINED con `zoom=1`
+    (la rejilla nativa que usan los notebooks).
     """
     from TINTOlib.igtd import IGTD
     from TINTOlib.refined import REFINED
@@ -139,8 +140,12 @@ def fit_tintolib_models(data: pd.DataFrame, fmt: str = "png"):
                      random_seed=SEED, format=fmt),
         "refined": REFINED(problem="classification", zoom=4, random_seed=SEED, format=fmt),
     }
+    if native:
+        models["tinto_native"] = TINTO(problem="classification", blur=True, option="maximum", pixels=8, zoom=1,
+                                       random_seed=SEED, format=fmt)
+        models["refined_native"] = REFINED(problem="classification", zoom=1, random_seed=SEED, format=fmt)
     for name, model in models.items():
-        if name == "refined":
+        if name.startswith("refined"):
             fit_refined_without_mpi(model, data)
         else:
             model.fit(data)
