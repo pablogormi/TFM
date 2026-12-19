@@ -301,9 +301,10 @@ def rise_feature_importance(scores, keep, groups, p_keep: float, order=None) -> 
     Returns
     -------
     pandas.DataFrame
-        Indexado por variable, con `rise` (`sum_i s_i k_i / (n p)`, el estimador de Petsiuk) y
-        `kept_minus_dropped` (media de `s` con el grupo conservado menos con el grupo oculto),
-        que no arrastra la puntuación media y es más fácil de comparar entre variables.
+        Indexado por variable, con `rise` (`sum_i s_i k_i / (n p)`, el estimador del paper original) y
+        `kept_minus_dropped` (media de puntuación con el grupo conservado menos con el grupo oculto).
+        Este último no tiene en cuenta la puntuación media, de manera que es más fácil comparar entre
+        variables.
     """
     s = np.asarray(scores, dtype=float)
     k = np.asarray(keep, dtype=bool)
