@@ -7,8 +7,13 @@ que en mi opinión la importancia de los píxeles compartidos debería ir a la v
 notebooks lo hago de las dos maneras (Vista Joel vs Vista Reparto).
  - ¿Debería simplemente quedarme con una u otra? En mi opinión está bien dejar el approach de Joel para poder comparar, y a la vez
     considerar este otro método y poder ver las diferencias
+
+2. Debería usar la misma limpieza que usa Joel para los conjuntos de datos? Si queremos una comparación directa, deberíamos
+mantener la misma limpieza, sin embargo, si en mi exploración encuentro una mejor manera de preprocesar el dataset, esto podría
+dar lugar a mejores resultados, no?
  
  ## Ideas, cosas que podríamos probar
- - IDEA: si hacemos una copia del renderizador de TINTO pero en Pytorch, podríamos ejecutar IG y EG sobre toda la pipeline (algoritmo + modelo CNN), de manera
- que obtendríamos las importancias a nivel de tabla. Esto tiene algunas ventajas con respecto a como lo hacemos ahora (ver pregunta 1 arriba):
+ - IDEA: si hacemos una copia del renderizador de TINTO pero en Pytorch (con grafo derivable), podríamos ejecutar IG y EG sobre toda la pipeline 
+ (algoritmo + modelo CNN), de manera que obtendríamos las importancias a nivel de tabla. Esto tiene algunas ventajas con respecto a como lo hacemos 
+ ahora (ver pregunta 1 arriba):
    - Implícitamente se tiene en cuenta el blur, dando peso a las variables pertinentes (incluso al usar TINTO con `max`)
