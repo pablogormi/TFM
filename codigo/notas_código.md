@@ -17,3 +17,8 @@ dar lugar a mejores resultados, no?
  (algoritmo + modelo CNN), de manera que obtendríamos las importancias a nivel de tabla. Esto tiene algunas ventajas con respecto a como lo hacemos 
  ahora (ver pregunta 1 arriba):
    - Implícitamente se tiene en cuenta el blur, dando peso a las variables pertinentes (incluso al usar TINTO con `max`)
+ - IDEA: probar com LIME (https://arxiv.org/pdf/1602.04938) 
+   - Pros: otro método más a probar
+   - Cons: Lime tiene sus inconvenientes:
+     - Es instable, cada ejecución da explicaciones diferentes (ya que entrena un modelo explicable cada vez)
+     - KernelSHAP es parecido y devuelve valores Shapley, a menudo tiene menos varianza que LIME (IDEA: probar KernelSHAP)
